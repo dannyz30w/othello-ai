@@ -4,139 +4,448 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Othello AI</title>
-  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #141414;
+      color: #f5f5f5;
+      font-family: sans-serif;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    select, button {
+      background: #262626;
+      color: #f5f5f5;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    canvas {
+      max-width: 95vw;
+      height: auto;
+      display: block;
+      border: 2px solid #145014;
+    }
+  </style>
 </head>
 <body>
-  <div class="app">
-    <header class="header">
-      <div class="title-group">
-        <h1>Othello AI</h1>
-        <p class="subtitle">Reversi with Alpha-Beta Minimax Engine</p>
-      </div>
-      <a
-        class="repo-link"
-        href="https://github.com/dannyz30w/othello-ai"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        View on GitHub
-      </a>
-    </header>
-
-    <main class="layout">
-      <section class="board-section">
-        <div class="scoreboard">
-          <div id="score-black" class="score-card active">
-            <span class="disc-badge black"></span>
-            <div class="score-meta">
-              <span class="score-label">Black</span>
-              <span id="black-role" class="score-role">Human</span>
-            </div>
-            <span id="black-count" class="score-value">2</span>
-          </div>
-
-          <div id="score-white" class="score-card">
-            <span class="disc-badge white"></span>
-            <div class="score-meta">
-              <span class="score-label">White</span>
-              <span id="white-role" class="score-role">Minimax (D3)</span>
-            </div>
-            <span id="white-count" class="score-value">2</span>
-          </div>
-        </div>
-
-        <div class="ratio-bar" aria-hidden="true">
-          <div id="ratio-black" class="ratio-fill black" style="width: 50%"></div>
-          <div id="ratio-white" class="ratio-fill white" style="width: 50%"></div>
-        </div>
-
-        <div class="board-frame">
-          <div class="col-labels" id="col-labels" aria-hidden="true"></div>
-          <div class="board-body">
-            <div class="row-labels" id="row-labels" aria-hidden="true"></div>
-            <div
-              id="board"
-              class="board"
-              role="grid"
-              aria-label="Othello 8 by 8 board"
-            ></div>
-          </div>
-        </div>
-
-        <div id="status-bar" class="status-bar" role="status" aria-live="polite">
-          Turn: Black
-        </div>
-      </section>
-
-      <aside class="controls-panel">
-        <h2>Match Setup</h2>
-
-        <div class="control-group">
-          <label for="black-agent">Black Player (Moves First)</label>
-          <select id="black-agent">
-            <option value="human" selected>Human</option>
-            <option value="minimax">Minimax AI</option>
-            <option value="random">Random AI</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label for="white-agent">White Player</label>
-          <select id="white-agent">
-            <option value="human">Human</option>
-            <option value="minimax" selected>Minimax AI</option>
-            <option value="random">Random AI</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <div class="label-row">
-            <label for="ai-depth">Minimax Search Depth</label>
-            <span id="depth-value" class="pill">3</span>
-          </div>
-          <input
-            id="ai-depth"
-            type="range"
-            min="1"
-            max="5"
-            step="1"
-            value="3"
-          />
-          <div class="range-hints">
-            <span>1 (Fast)</span>
-            <span>3 (Default)</span>
-            <span>5 (Strong)</span>
-          </div>
-        </div>
-
-        <div class="control-group checkbox-group">
-          <label class="checkbox-label">
-            <input id="show-hints" type="checkbox" checked />
-            <span>Show valid move hints</span>
-          </label>
-        </div>
-
-        <div class="button-row">
-          <button id="restart-btn" class="btn btn-primary" type="button">
-            Restart (R)
-          </button>
-          <button id="undo-btn" class="btn btn-secondary" type="button" disabled>
-            Undo
-          </button>
-        </div>
-
-        <div class="info-box">
-          <h3>How to Play</h3>
-          <ul>
-            <li>Click any highlighted square to place a disc and flank opponent pieces.</li>
-            <li>If a player has no legal moves, their turn is automatically skipped.</li>
-            <li>Press <kbd>R</kbd> at any time to start a new game.</li>
-          </ul>
-        </div>
-      </aside>
-    </main>
+  <div class="controls">
+    <label>Black:
+      <select id="black-select">
+        <option value="human" selected>Human</option>
+        <option value="minimax">Minimax</option>
+        <option value="random">Random</option>
+      </select>
+    </label>
+    <label>White:
+      <select id="white-select">
+        <option value="human">Human</option>
+        <option value="minimax" selected>Minimax</option>
+        <option value="random">Random</option>
+      </select>
+    </label>
+    <button id="restart-btn" type="button">Restart (R)</button>
   </div>
+  <canvas id="game" width="640" height="720"></canvas>
+  <script>
+    const EMPTY = ".";
+    const DIRECTIONS = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1]
+    ];
+    const WEIGHT_MATRIX = [
+      [100, -20, 10, 5, 5, 10, -20, 100],
+      [-20, -50, -2, -2, -2, -2, -50, -20],
+      [10, -2, 1, 1, 1, 1, -2, 10],
+      [5, -2, 1, 0, 0, 1, -2, 5],
+      [5, -2, 1, 0, 0, 1, -2, 5],
+      [10, -2, 1, 1, 1, 1, -2, 10],
+      [-20, -50, -2, -2, -2, -2, -50, -20],
+      [100, -20, 10, 5, 5, 10, -20, 100]
+    ];
 
-  <script src="game.js"></script>
+    class OthelloModel {
+      constructor(N = 8) {
+        this.N = N;
+        this.reset();
+      }
+      reset() {
+        this.grid = Array.from({ length: this.N }, () => Array(this.N).fill(EMPTY));
+        const mid = Math.floor(this.N / 2);
+        this.grid[mid - 1][mid - 1] = "W";
+        this.grid[mid][mid] = "W";
+        this.grid[mid - 1][mid] = "B";
+        this.grid[mid][mid - 1] = "B";
+        this.currentPlayer = "B";
+        this.skippedPlayer = null;
+      }
+      clone() {
+        const m = new OthelloModel(this.N);
+        m.grid = this.grid.map((row) => row.slice());
+        m.currentPlayer = this.currentPlayer;
+        m.skippedPlayer = this.skippedPlayer;
+        return m;
+      }
+      _inBounds(r, c) {
+        return r >= 0 && r < this.N && c >= 0 && c < this.N;
+      }
+      _getFlipsInDirection(r, c, dr, dc, player) {
+        const flips = [];
+        let nr = r + dr;
+        let nc = c + dc;
+        const opp = player === "B" ? "W" : "B";
+        while (this._inBounds(nr, nc)) {
+          const cell = this.grid[nr][nc];
+          if (cell === opp) {
+            flips.push([nr, nc]);
+            nr += dr;
+            nc += dc;
+          } else if (cell === player) {
+            return flips;
+          } else {
+            return [];
+          }
+        }
+        return [];
+      }
+      getFlips(r, c, player) {
+        if (!this._inBounds(r, c) || this.grid[r][c] !== EMPTY) return [];
+        const flips = [];
+        for (const [dr, dc] of DIRECTIONS) {
+          flips.push(...this._getFlipsInDirection(r, c, dr, dc, player));
+        }
+        return flips;
+      }
+      getValidMoves(player) {
+        const moves = [];
+        for (let r = 0; r < this.N; r++) {
+          for (let c = 0; c < this.N; c++) {
+            if (this.getFlips(r, c, player).length > 0) moves.push([r, c]);
+          }
+        }
+        return moves;
+      }
+      makeMove(r, c, player = null) {
+        const p = player || this.currentPlayer;
+        const flips = this.getFlips(r, c, p);
+        if (flips.length === 0) return false;
+        this.grid[r][c] = p;
+        for (const [fr, fc] of flips) this.grid[fr][fc] = p;
+        const opp = p === "B" ? "W" : "B";
+        this.currentPlayer = opp;
+        this.skippedPlayer = null;
+        if (this.getValidMoves(opp).length === 0 && this.getValidMoves(p).length > 0) {
+          this.currentPlayer = p;
+          this.skippedPlayer = opp;
+        }
+        return true;
+      }
+      isTerminal() {
+        return this.getValidMoves("B").length === 0 && this.getValidMoves("W").length === 0;
+      }
+      getScores() {
+        let B = 0;
+        let W = 0;
+        for (const row of this.grid) {
+          for (const cell of row) {
+            if (cell === "B") B++;
+            else if (cell === "W") W++;
+          }
+        }
+        return { B, W };
+      }
+      getWinner() {
+        if (!this.isTerminal()) return null;
+        const s = this.getScores();
+        if (s.B > s.W) return "B";
+        if (s.W > s.B) return "W";
+        return "TIE";
+      }
+    }
+
+    class HumanPlayer {
+      constructor(player) {
+        this.player = player;
+        this.pendingMove = null;
+      }
+      setMove(coord) {
+        this.pendingMove = coord;
+      }
+      getMove(model) {
+        if (!this.pendingMove) return null;
+        const [r, c] = this.pendingMove;
+        this.pendingMove = null;
+        return model.getFlips(r, c, this.player).length > 0 ? [r, c] : null;
+      }
+    }
+
+    class RandomAgent {
+      constructor(player) {
+        this.player = player;
+      }
+      getMove(model) {
+        const moves = model.getValidMoves(this.player);
+        return moves.length ? moves[Math.floor(Math.random() * moves.length)] : null;
+      }
+    }
+
+    class MinimaxAgent {
+      constructor(player, depth = 3) {
+        this.player = player;
+        this.opponent = player === "B" ? "W" : "B";
+        this.depth = depth;
+      }
+      getMove(model) {
+        const [, move] = this.minimax(model, this.depth, true);
+        if (move) return move;
+        const moves = model.getValidMoves(this.player);
+        return moves.length ? moves[0] : null;
+      }
+      evaluate(state) {
+        const scores = state.getScores();
+        const myP = scores[this.player];
+        const oppP = scores[this.opponent];
+        if (state.isTerminal()) {
+          if (myP > oppP) return 10000;
+          if (myP < oppP) return -10000;
+          return 0;
+        }
+        if (state.N === 8) {
+          let score = 0;
+          for (let r = 0; r < state.N; r++) {
+            for (let c = 0; c < state.N; c++) {
+              if (state.grid[r][c] === this.player) score += WEIGHT_MATRIX[r][c];
+              else if (state.grid[r][c] === this.opponent) score -= WEIGHT_MATRIX[r][c];
+            }
+          }
+          return score;
+        }
+        return myP - oppP;
+      }
+      minimax(state, depth, maximizing) {
+        if (depth === 0 || state.isTerminal()) return [this.evaluate(state), null];
+        const curr = maximizing ? this.player : this.opponent;
+        const moves = state.getValidMoves(curr);
+        if (moves.length === 0) {
+          const [score] = this.minimax(state, depth - 1, !maximizing);
+          return [score, null];
+        }
+        let bestMove = moves[0];
+        let bestScore = maximizing ? -Infinity : Infinity;
+        for (const move of moves) {
+          const sim = state.clone();
+          sim.makeMove(move[0], move[1], curr);
+          const nextMax = sim.currentPlayer === this.player;
+          const [score] = this.minimax(sim, depth - 1, nextMax);
+          if ((maximizing && score > bestScore) || (!maximizing && score < bestScore)) {
+            bestScore = score;
+            bestMove = move;
+          }
+        }
+        return [bestScore, bestMove];
+      }
+    }
+
+    class OthelloView {
+      constructor(canvas, N = 8, statusHeight = 80) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.N = N;
+        this.cellSize = Math.floor(canvas.width / N);
+        this.boardWidth = this.cellSize * N;
+        this.statusHeight = statusHeight;
+      }
+      gridToPixel(row, col) {
+        return [col * this.cellSize + this.cellSize / 2, row * this.cellSize + this.cellSize / 2];
+      }
+      pixelToGrid(x, y) {
+        if (x >= 0 && x < this.boardWidth && y >= 0 && y < this.boardWidth) {
+          return [Math.floor(y / this.cellSize), Math.floor(x / this.cellSize)];
+        }
+        return null;
+      }
+      render(model) {
+        const ctx = this.ctx;
+        ctx.fillStyle = "rgb(34, 139, 34)";
+        ctx.fillRect(0, 0, this.boardWidth, this.boardWidth);
+
+        ctx.strokeStyle = "rgb(20, 80, 20)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= model.N; i++) {
+          const pos = i * this.cellSize;
+          ctx.beginPath();
+          ctx.moveTo(pos, 0);
+          ctx.lineTo(pos, this.boardWidth);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, pos);
+          ctx.lineTo(this.boardWidth, pos);
+          ctx.stroke();
+        }
+
+        const radius = this.cellSize * 0.4;
+        for (let r = 0; r < model.N; r++) {
+          for (let c = 0; c < model.N; c++) {
+            const cell = model.grid[r][c];
+            if (cell === "B" || cell === "W") {
+              const [cx, cy] = this.gridToPixel(r, c);
+              ctx.beginPath();
+              ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+              ctx.fillStyle = cell === "B" ? "rgb(20, 20, 20)" : "rgb(240, 240, 240)";
+              ctx.fill();
+            }
+          }
+        }
+
+        if (!model.isTerminal()) {
+          ctx.strokeStyle = "rgb(230, 230, 120)";
+          ctx.lineWidth = 2;
+          const hintRadius = Math.max(4, this.cellSize * 0.14);
+          for (const [r, c] of model.getValidMoves(model.currentPlayer)) {
+            const [cx, cy] = this.gridToPixel(r, c);
+            ctx.beginPath();
+            ctx.arc(cx, cy, hintRadius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = "rgb(30, 30, 30)";
+        ctx.fillRect(0, this.boardWidth, this.boardWidth, this.statusHeight);
+
+        const scores = model.getScores();
+        ctx.fillStyle = "rgb(245, 245, 245)";
+        ctx.font = "22px sans-serif";
+        ctx.fillText(`Black: ${scores.B} | White: ${scores.W}`, 20, this.boardWidth + 32);
+
+        let statusText;
+        let alert = false;
+        if (model.isTerminal()) {
+          const winner = model.getWinner();
+          alert = true;
+          statusText = winner === "B"
+            ? "Game Over - Black Wins! (Press R to restart)"
+            : winner === "W"
+            ? "Game Over - White Wins! (Press R to restart)"
+            : "Game Over - Tie! (Press R to restart)";
+        } else {
+          const turnName = model.currentPlayer === "B" ? "Black" : "White";
+          if (model.skippedPlayer !== null) {
+            alert = true;
+            statusText = `No moves! Turn skipped. ${turnName}'s turn`;
+          } else {
+            statusText = `Turn: ${turnName}`;
+          }
+        }
+        ctx.fillStyle = alert ? "rgb(255, 195, 90)" : "rgb(245, 245, 245)";
+        ctx.font = "18px sans-serif";
+        ctx.fillText(statusText, 20, this.boardWidth + 62);
+      }
+    }
+
+    const canvas = document.getElementById("game");
+    const blackSelect = document.getElementById("black-select");
+    const whiteSelect = document.getElementById("white-select");
+    const restartBtn = document.getElementById("restart-btn");
+
+    const model = new OthelloModel(8);
+    const view = new OthelloView(canvas, model.N);
+    let players = {};
+    let timer = null;
+
+    function makePlayer(kind, color) {
+      if (kind === "human") return new HumanPlayer(color);
+      if (kind === "random") return new RandomAgent(color);
+      return new MinimaxAgent(color, 3);
+    }
+
+    function syncPlayers() {
+      players = {
+        B: makePlayer(blackSelect.value, "B"),
+        W: makePlayer(whiteSelect.value, "W")
+      };
+    }
+
+    function step() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (model.isTerminal()) return;
+      const active = players[model.currentPlayer];
+      if (typeof active.setMove === "function") return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (model.isTerminal()) return;
+        const move = active.getMove(model);
+        if (move) {
+          model.makeMove(move[0], move[1], model.currentPlayer);
+          view.render(model);
+          step();
+        }
+      }, 200);
+    }
+
+    function resetGame() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      model.reset();
+      syncPlayers();
+      view.render(model);
+      step();
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (model.isTerminal()) return;
+      const active = players[model.currentPlayer];
+      if (typeof active.setMove !== "function") return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const coord = view.pixelToGrid(x, y);
+      if (!coord) return;
+      active.setMove(coord);
+      const move = active.getMove(model);
+      if (move) {
+        model.makeMove(move[0], move[1], model.currentPlayer);
+        view.render(model);
+        step();
+      }
+    });
+
+    blackSelect.addEventListener("change", () => {
+      syncPlayers();
+      view.render(model);
+      step();
+    });
+
+    whiteSelect.addEventListener("change", () => {
+      syncPlayers();
+      view.render(model);
+      step();
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "r" || e.key === "R") resetGame();
+    });
+
+    resetGame();
+  </script>
 </body>
 </html>

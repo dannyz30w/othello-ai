@@ -71,23 +71,19 @@ class MinimaxAgent(Agent):
                 return -10000
             return 0
 
-        score = 0
         if state.N == 8:
+            score = 0
             for r in range(state.N):
                 for c in range(state.N):
                     if state.grid[r][c] == self.player:
                         score += WEIGHT_MATRIX[r][c]
                     elif state.grid[r][c] == self.opponent:
                         score -= WEIGHT_MATRIX[r][c]
-        else:
-            score = my_pieces - opp_pieces
+            return score
 
-        my_moves = state.get_valid_moves(self.player)
-        opp_moves = state.get_valid_moves(self.opponent)
-        score += 5 * (len(my_moves) - len(opp_moves))
-        return score
+        return my_pieces - opp_pieces
 
-    def minimax(self, state, depth, maximizing_player, alpha=float('-inf'), beta=float('inf')):
+    def minimax(self, state, depth, maximizing_player):
         if depth == 0 or state.is_terminal():
             return self.evaluate(state), None
 
@@ -95,7 +91,7 @@ class MinimaxAgent(Agent):
         valid_moves = state.get_valid_moves(current_player)
 
         if not valid_moves:
-            score, _ = self.minimax(state, depth - 1, not maximizing_player, alpha, beta)
+            score, _ = self.minimax(state, depth - 1, not maximizing_player)
             return score, None
 
         best_move = valid_moves[0]
@@ -105,13 +101,10 @@ class MinimaxAgent(Agent):
                 sim_state = state.clone()
                 sim_state.make_move(move[0], move[1], current_player)
                 next_maximizing = sim_state.current_player == self.player
-                score, _ = self.minimax(sim_state, depth - 1, next_maximizing, alpha, beta)
+                score, _ = self.minimax(sim_state, depth - 1, next_maximizing)
                 if score > best_score:
                     best_score = score
                     best_move = move
-                alpha = max(alpha, best_score)
-                if beta <= alpha:
-                    break
             return best_score, best_move
         else:
             best_score = float('inf')
@@ -119,11 +112,8 @@ class MinimaxAgent(Agent):
                 sim_state = state.clone()
                 sim_state.make_move(move[0], move[1], current_player)
                 next_maximizing = sim_state.current_player == self.player
-                score, _ = self.minimax(sim_state, depth - 1, next_maximizing, alpha, beta)
+                score, _ = self.minimax(sim_state, depth - 1, next_maximizing)
                 if score < best_score:
                     best_score = score
                     best_move = move
-                beta = min(beta, best_score)
-                if beta <= alpha:
-                    break
             return best_score, best_move
