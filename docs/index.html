@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Othello AI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>Othello AI</h1>
+        <p class="subtitle">Reversi with Alpha-Beta Minimax Engine</p>
+      </div>
+      <a
+        class="repo-link"
+        href="https://github.com/dannyz30w/othello-ai"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        View on GitHub
+      </a>
+    </header>
+
+    <main class="layout">
+      <section class="board-section">
+        <div class="scoreboard">
+          <div id="score-black" class="score-card active">
+            <span class="disc-badge black"></span>
+            <div class="score-meta">
+              <span class="score-label">Black</span>
+              <span id="black-role" class="score-role">Human</span>
+            </div>
+            <span id="black-count" class="score-value">2</span>
+          </div>
+
+          <div id="score-white" class="score-card">
+            <span class="disc-badge white"></span>
+            <div class="score-meta">
+              <span class="score-label">White</span>
+              <span id="white-role" class="score-role">Minimax (D3)</span>
+            </div>
+            <span id="white-count" class="score-value">2</span>
+          </div>
+        </div>
+
+        <div class="ratio-bar" aria-hidden="true">
+          <div id="ratio-black" class="ratio-fill black" style="width: 50%"></div>
+          <div id="ratio-white" class="ratio-fill white" style="width: 50%"></div>
+        </div>
+
+        <div class="board-frame">
+          <div class="col-labels" id="col-labels" aria-hidden="true"></div>
+          <div class="board-body">
+            <div class="row-labels" id="row-labels" aria-hidden="true"></div>
+            <div
+              id="board"
+              class="board"
+              role="grid"
+              aria-label="Othello 8 by 8 board"
+            ></div>
+          </div>
+        </div>
+
+        <div id="status-bar" class="status-bar" role="status" aria-live="polite">
+          Turn: Black
+        </div>
+      </section>
+
+      <aside class="controls-panel">
+        <h2>Match Setup</h2>
+
+        <div class="control-group">
+          <label for="black-agent">Black Player (Moves First)</label>
+          <select id="black-agent">
+            <option value="human" selected>Human</option>
+            <option value="minimax">Minimax AI</option>
+            <option value="random">Random AI</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="white-agent">White Player</label>
+          <select id="white-agent">
+            <option value="human">Human</option>
+            <option value="minimax" selected>Minimax AI</option>
+            <option value="random">Random AI</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label for="ai-depth">Minimax Search Depth</label>
+            <span id="depth-value" class="pill">3</span>
+          </div>
+          <input
+            id="ai-depth"
+            type="range"
+            min="1"
+            max="5"
+            step="1"
+            value="3"
+          />
+          <div class="range-hints">
+            <span>1 (Fast)</span>
+            <span>3 (Default)</span>
+            <span>5 (Strong)</span>
+          </div>
+        </div>
+
+        <div class="control-group checkbox-group">
+          <label class="checkbox-label">
+            <input id="show-hints" type="checkbox" checked />
+            <span>Show valid move hints</span>
+          </label>
+        </div>
+
+        <div class="button-row">
+          <button id="restart-btn" class="btn btn-primary" type="button">
+            Restart (R)
+          </button>
+          <button id="undo-btn" class="btn btn-secondary" type="button" disabled>
+            Undo
+          </button>
+        </div>
+
+        <div class="info-box">
+          <h3>How to Play</h3>
+          <ul>
+            <li>Click any highlighted square to place a disc and flank opponent pieces.</li>
+            <li>If a player has no legal moves, their turn is automatically skipped.</li>
+            <li>Press <kbd>R</kbd> at any time to start a new game.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

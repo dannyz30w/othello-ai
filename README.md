@@ -1,6 +1,8 @@
 # Othello AI
 
-A Python implementation of Othello (Reversi) built with an MVC architecture, a Pygame GUI, and AI agents including a Minimax agent with alpha-beta pruning.
+**[Play Live on GitHub Pages](https://dannyz30w.github.io/othello-ai/)**
+
+A Python implementation of Othello (Reversi) built with an MVC architecture, a Pygame GUI, and AI agents including a Minimax agent with alpha-beta pruning — plus a matching web-playable version hosted on GitHub Pages.
 
 ## Project Structure
 
@@ -10,6 +12,7 @@ A Python implementation of Othello (Reversi) built with an MVC architecture, a P
 - `controller.py` — Main game loop and user input handling (`OthelloController`).
 - `main.py` — Entry point launching a Human (Black) vs. Minimax AI (White) game.
 - `test_engine.py` — Quick CLI sanity test for the model and Minimax agent.
+- `docs/` — Web-playable GitHub Pages version (`index.html`, `style.css`, `game.js`) porting the same `OthelloModel` and `MinimaxAgent` to the browser.
 
 ## Getting Started
 
